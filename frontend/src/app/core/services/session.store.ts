@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FinishResponse, Session, SessionPayload, SetDto, Workout } from '../models/api.models';
 import { storage, uuid } from '../utils/storage';
 import { SessionApi } from './api.services';
@@ -32,6 +33,7 @@ export class SessionStore {
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   private readonly _active = signal<LocalSession | null>(storage.get<LocalSession | null>(ACTIVE_KEY, null));
   private readonly _pending = signal<SessionPayload[]>(storage.get<SessionPayload[]>(PENDING_KEY, []));
@@ -52,6 +54,11 @@ export class SessionStore {
   });
 
   constructor() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.auth.isAuthenticated()) void this.refresh();
+    });
+    void (this.auth.isAuthenticated() && this.refresh());
+
     effect(() => {
       // Ao reconectar, envia treinos pendentes e progresso nao salvo.
       if (this.network.online() && this.auth.isAuthenticated()) {
@@ -63,10 +70,32 @@ export class SessionStore {
 
   /** Recupera um treino em andamento salvo no servidor (ex.: iniciado em outro dispositivo). */
   async restore(): Promise<void> {
-    if (this._active()) return;
+    if (!this._active()) await this.refresh();
+  }
+
+  /**
+   * Atualiza o treino local com o do servidor, que pode ter mudado fora do app (widget).
+   * Alteracoes locais ainda nao enviadas tem prioridade.
+   */
+  async refresh(): Promise<void> {
+    const before = this._active();
+    if (before && (before.dirty || before.offline || this.saving)) return;
     try {
       const remote = await this.api.active();
-      if (remote) this.set({ ...remote, cursor: firstOpenIndex(remote) });
+      // algo mudou aqui durante a consulta
+      if (this._active() !== before) return;
+      if (!remote) {
+        if (before) {
+          // encerrado fora do app: sai da tela de execucao
+          this.clear();
+          if (this.router.url.startsWith('/treino-ativo')) void this.router.navigateByUrl('/treinos');
+        }
+        return;
+      }
+      // finalizado sem conexao e ainda na fila de envio
+      if (this._pending().some((p) => p.clientId === remote.clientId)) return;
+      const cursor = before?.clientId === remote.clientId ? before.cursor : firstOpenIndex(remote);
+      this.set({ ...remote, cursor });
     } catch {
       /* sem conexao: segue com o estado local */
     }
