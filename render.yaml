@@ -7,15 +7,16 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      # Supabase (Session pooler): preencha os tres valores no painel do Render
+      # Supabase (Session pooler): preencha os quatro valores no painel do Render
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
         sync: false
+      # use "fittrack" junto com o Supabase
       - key: DB_SCHEMA
-        value: fittrack
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: EXPOSE_RESET_TOKEN
