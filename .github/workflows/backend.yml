@@ -1,0 +1,48 @@
+name: Backend com schema proprio
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: t
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/t
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SCHEMA: fittrack
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Simula um banco que ja tem tabelas de outro projeto
+        run: psql -h localhost -U postgres -d t -c 'create table public.escolas(id int)'
+      - name: Compila
+        run: cd backend && bash mvnw -q -DskipTests package
+      - name: Sobe a API e cria uma conta
+        run: |
+          java -jar backend/target/*.jar > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 2; done
+          curl -sf -XPOST localhost:8080/api/auth/register -H 'content-type: application/json' \
+            -d '{"name":"Teste","email":"teste@example.com","password":"Teste1234"}' > /dev/null || { cat app.log; exit 1; }
+          test "$(psql -h localhost -U postgres -d t -Atc 'select count(*) from fittrack.users')" = 1

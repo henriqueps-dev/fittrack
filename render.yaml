@@ -7,16 +7,15 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      - key: DB_HOST
-        fromDatabase: { name: fittrack-db, property: host }
-      - key: DB_PORT
-        fromDatabase: { name: fittrack-db, property: port }
-      - key: DB_NAME
-        fromDatabase: { name: fittrack-db, property: database }
+      # Supabase (Session pooler): preencha os tres valores no painel do Render
+      - key: DB_URL
+        sync: false
       - key: DB_USERNAME
-        fromDatabase: { name: fittrack-db, property: user }
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase: { name: fittrack-db, property: password }
+        sync: false
+      - key: DB_SCHEMA
+        value: fittrack
       - key: JWT_SECRET
         generateValue: true
       - key: EXPOSE_RESET_TOKEN
@@ -25,9 +24,3 @@ services:
         value: America/Sao_Paulo
       - key: JAVA_OPTS
         value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
-
-databases:
-  - name: fittrack-db
-    plan: free
-    databaseName: fittrack
-    user: fittrack
