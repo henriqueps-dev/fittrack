@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -27,3 +27,11 @@ jobs:
         with:
           name: fittrack-widget
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publica o APK para download no site
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk fittrack-widget.apk
+          gh release view widget >/dev/null 2>&1 || gh release create widget --title "Widget Android" --notes "APK do widget do FitTrack."
+          gh release upload widget fittrack-widget.apk --clobber

@@ -1,3 +1,4 @@
+import { ApkBannerComponent } from '../shared/apk-banner.component';
 import { InstallBannerComponent } from '../shared/install-banner.component';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -12,7 +13,7 @@ interface NavItem { path: string; label: string; icon: typeof House; exact?: boo
 
 @Component({
   selector: 'app-shell',
-  imports: [InstallBannerComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule, BrandMarkComponent, AvatarComponent],
+  imports: [ApkBannerComponent, InstallBannerComponent, RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule, BrandMarkComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside class="sidebar" aria-label="Navegação principal">
@@ -49,6 +50,7 @@ interface NavItem { path: string; label: string; icon: typeof House; exact?: boo
         </div>
       }
       <app-install-banner />
+      <app-apk-banner />
       <router-outlet />
     </div>
 
